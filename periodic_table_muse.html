@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>元素週期表練習</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f4;
+        --panel: #ffffff;
+        --ink: #16202b;
+        --muted: #5b6b7a;
+        --line: #d5dde4;
+        --accent: #0b6e63;
+        --accent-ink: #ffffff;
+        --accent-soft: #dff0ec;
+        --s-bg: #fdeeda; --s-ink: #9a5410; --s-line: #f0cf9f;
+        --d-bg: #e2eef8; --d-ink: #1d5c8f; --d-line: #bcd6ec;
+        --p-bg: #e6f3e4; --p-ink: #2f6b2a; --p-line: #c2dfbc;
+        --f-bg: #f9e6ee; --f-ink: #93355f; --f-line: #eec3d5;
+        --ok: #177245; --ok-bg: #e2f4e8;
+        --bad: #b3261e; --bad-bg: #fdecea;
+        --warn: #9a6206;
+        --shadow: 0 1px 3px rgba(22, 32, 43, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e141b;
+          --panel: #17212c;
+          --ink: #e8eef4;
+          --muted: #9db0c0;
+          --line: #2a3947;
+          --accent: #2fbfa9;
+          --accent-ink: #06231e;
+          --accent-soft: #143a35;
+          --s-bg: #3a2a14; --s-ink: #f2bc72; --s-line: #5d451f;
+          --d-bg: #162f45; --d-ink: #8ec3ec; --d-line: #274b68;
+          --p-bg: #1c3520; --p-ink: #9ad69a; --p-line: #2f5233;
+          --f-bg: #3a1f2e; --f-ink: #efa8c8; --f-line: #5c3049;
+          --ok: #5fd598; --ok-bg: #143527;
+          --bad: #ff9d97; --bad-bg: #3d1d1b;
+          --warn: #f2c063;
+          --shadow: 0 1px 3px rgba(0, 0, 0, .4);
+        }
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+        line-height: 1.5;
+      }
+      button { font: inherit; cursor: pointer; }
+      .toolbar {
+        position: sticky; top: 0; z-index: 20;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .toolbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px 16px; }
+      .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+      .segmented {
+        display: inline-flex; padding: 3px; gap: 3px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+        box-shadow: var(--shadow);
+      }
+      .segmented button {
+        border: 0; background: transparent; color: var(--muted);
+        padding: 8px 22px; min-height: 40px; border-radius: 999px;
+        font-size: 16px; font-weight: 700;
+      }
+      .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+      .score {
+        margin-left: auto; font-weight: 900; font-size: 17px;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .score small { color: var(--muted); font-weight: 500; font-size: 13px; }
+      .progress { height: 5px; border-radius: 99px; background: var(--line); margin-top: 9px; overflow: hidden; display: none; }
+      .progress.on { display: block; }
+      .progress > div { height: 100%; width: 0; background: var(--ok); border-radius: 99px; transition: width .35s ease; }
+      .actions { display: none; flex-wrap: wrap; gap: 8px; margin-top: 9px; align-items: center; }
+      .actions.on { display: flex; }
+      .btn {
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+        border-radius: 999px; padding: 7px 16px; min-height: 40px;
+        font-size: 15px; font-weight: 700; box-shadow: var(--shadow);
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+      .btn.stop { display: none; margin-left: auto; }
+      .btn.stop.on { display: inline-block; }
+      .voice-settings {
+        display: none; flex-wrap: wrap; gap: 8px 16px; margin-top: 9px;
+        align-items: center; font-size: 14px; font-weight: 700; color: var(--muted);
+      }
+      .voice-settings.on { display: flex; }
+      .vs-field { display: inline-flex; align-items: center; gap: 8px; }
+      .voice-settings select {
+        max-width: min(300px, 62vw); min-height: 40px; padding: 6px 10px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: var(--panel); color: var(--ink); font: inherit; font-weight: 500;
+        box-shadow: var(--shadow);
+      }
+      .voice-settings input[type="range"] { width: 110px; accent-color: var(--accent); }
+      .voice-settings #rateValue { font-variant-numeric: tabular-nums; min-width: 46px; color: var(--ink); }
+      .voice-hint { flex-basis: 100%; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.45; }
+      main { max-width: 1180px; margin: 0 auto; padding: 14px 16px 40px; }
+      .hint { color: var(--muted); font-size: 15px; margin: 2px 0 6px; }
+      .hint b { color: var(--ink); }
+      .message { min-height: 24px; font-weight: 700; font-size: 15px; margin: 0 0 4px; }
+      section.row { margin-top: 22px; }
+      .row-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
+      .row-head h2 { font-size: 19px; font-weight: 900; margin: 0; letter-spacing: .02em; }
+      .row-head .family { color: var(--muted); font-size: 14px; font-weight: 500; }
+      .row-head .count { color: var(--muted); font-size: 13px; font-family: "IBM Plex Mono", monospace; }
+      .row-head .btn { margin-left: auto; min-height: 38px; padding: 5px 14px; font-size: 14px; }
+      .cells { display: flex; flex-wrap: wrap; gap: 8px; }
+      .cell {
+        flex: 0 0 106px;
+        border: 1px solid var(--line); border-radius: 12px;
+        background: var(--panel); box-shadow: var(--shadow);
+        padding: 8px 10px 9px; text-align: left; color: var(--ink);
+      }
+      .cell .top { display: flex; justify-content: space-between; align-items: baseline; }
+      .cell .num { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted); font-weight: 600; }
+      .cell .sym {
+        font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif;
+        font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: .01em;
+      }
+      .cell .zh { font-size: 19px; font-weight: 700; line-height: 1.3; }
+      .cell .en { font-size: 11px; color: var(--muted); line-height: 1.25; word-break: break-word; }
+      .cell[data-block="s"] { background: var(--s-bg); border-color: var(--s-line); }
+      .cell[data-block="s"] .sym { color: var(--s-ink); }
+      .cell[data-block="d"] { background: var(--d-bg); border-color: var(--d-line); }
+      .cell[data-block="d"] .sym { color: var(--d-ink); }
+      .cell[data-block="p"] { background: var(--p-bg); border-color: var(--p-line); }
+      .cell[data-block="p"] .sym { color: var(--p-ink); }
+      .cell[data-block="f"] { background: var(--f-bg); border-color: var(--f-line); }
+      .cell[data-block="f"] .sym { color: var(--f-ink); }
+      button.cell { transition: transform .12s ease, box-shadow .12s ease; }
+      button.cell:hover { transform: translateY(-2px); }
+      button.cell:active { transform: translateY(0); }
+      .cell.speaking {
+        outline: 3px solid var(--accent); outline-offset: 1px;
+        transform: translateY(-3px) scale(1.04);
+      }
+      .cell.test { padding-bottom: 7px; }
+      .cell.test .zh { font-size: 23px; font-weight: 900; }
+      .cell.test input {
+        width: 100%; margin-top: 6px; padding: 6px 4px;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 20px; font-weight: 700;
+        text-align: center; letter-spacing: .04em;
+        color: var(--ink); background: var(--panel);
+        border: 1.5px solid var(--line); border-radius: 8px; min-height: 44px;
+      }
+      .cell.test input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .cell.test .feedback { min-height: 20px; font-size: 13px; font-weight: 700; text-align: center; margin-top: 3px; }
+      .cell.correct { border-color: var(--ok); background: var(--ok-bg); }
+      .cell.correct .feedback { color: var(--ok); }
+      .cell.correct input { border-color: var(--ok); }
+      .cell.wrong { border-color: var(--bad); background: var(--bad-bg); }
+      .cell.wrong .feedback { color: var(--bad); }
+      .cell.wrong input { border-color: var(--bad); }
+      .cell.wrong.case .feedback { color: var(--warn); }
+      footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 48px; color: var(--muted); font-size: 14px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+      .legend span::before {
+        content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+        margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line);
+      }
+      .legend .l-s::before { background: var(--s-bg); }
+      .legend .l-d::before { background: var(--d-bg); }
+      .legend .l-p::before { background: var(--p-bg); }
+      .legend .l-f::before { background: var(--f-bg); }
+      @media (max-width: 560px) {
+        .cell { flex-basis: calc((100% - 16px) / 3); }
+        .segmented button { padding: 8px 18px; }
+        .score { font-size: 16px; }
+        main, .toolbar-inner, footer { padding-left: 12px; padding-right: 12px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button.cell, .progress > div { transition: none; }
+        button.cell:hover, .cell.speaking { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <div class="toolbar-inner">
+        <div class="toolbar-row">
+          <div class="segmented" role="group" aria-label="模式切換">
+            <button id="modePractice" aria-pressed="true">練習</button>
+            <button id="modeTest" aria-pressed="false">測試</button>
+          </div>
+          <button class="btn stop" id="stopBtn">■ 停止朗讀</button>
+          <div class="score" id="score" hidden></div>
+        </div>
+        <div class="progress" id="progress"><div id="progressBar"></div></div>
+        <div class="actions" id="testActions">
+          <button class="btn primary" id="checkAll">對全部答案</button>
+          <button class="btn" id="retryWrong" disabled>只重練錯的</button>
+          <button class="btn" id="clearAll">清除重填</button>
+          <button class="btn" id="shuffleBtn" aria-pressed="false" role="switch" aria-checked="false">打亂順序</button>
+        </div>
+        <div class="voice-settings" id="voiceSettings">
+          <label class="vs-field">語音
+            <select id="voiceSelect" aria-label="選擇朗讀語音"></select>
+          </label>
+          <label class="vs-field">語速
+            <input type="range" id="rateRange" min="0.7" max="1.1" step="0.05" value="0.9" aria-label="朗讀語速" />
+            <span id="rateValue">0.90×</span>
+          </label>
+          <button class="btn" id="voiceTest">試聽</button>
+          <p class="voice-hint" id="voiceHint" hidden></p>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <p class="hint" id="hint"></p>
+      <p class="message" id="message" aria-live="polite"></p>
+      <div id="rows"></div>
+    </main>
+
+    <footer>
+      <div class="legend">
+        <span class="l-s">s 區（第 1–2 族）</span>
+        <span class="l-d">d 區（第 3–12 族）</span>
+        <span class="l-p">p 區（第 13–18 族）</span>
+        <span class="l-f">f 區（鑭系、錒系）</span>
+      </div>
+      <p>每一列是一族：第 1 族到第 18 族，另加鑭系（57–71）與錒系（89–103）各一列，合計 118 個元素。第 3 族列鈧 Sc、釔 Y；104–118 號中文名較生僻，格內並列英文名輔助。</p>
+    </footer>
+
+    <script>
+      // [符號, 中文名, 英文名(104–118 輔助)]，依原子序 1–118
+      var ELEMENTS = [
+        ["H","氫"],["He","氦"],["Li","鋰"],["Be","鈹"],["B","硼"],["C","碳"],["N","氮"],["O","氧"],["F","氟"],["Ne","氖"],
+        ["Na","鈉"],["Mg","鎂"],["Al","鋁"],["Si","矽"],["P","磷"],["S","硫"],["Cl","氯"],["Ar","氬"],["K","鉀"],["Ca","鈣"],
+        ["Sc","鈧"],["Ti","鈦"],["V","釩"],["Cr","鉻"],["Mn","錳"],["Fe","鐵"],["Co","鈷"],["Ni","鎳"],["Cu","銅"],["Zn","鋅"],
+        ["Ga","鎵"],["Ge","鍺"],["As","砷"],["Se","硒"],["Br","溴"],["Kr","氪"],["Rb","銣"],["Sr","鍶"],["Y","釔"],["Zr","鋯"],
+        ["Nb","鈮"],["Mo","鉬"],["Tc","鎝"],["Ru","釕"],["Rh","銠"],["Pd","鈀"],["Ag","銀"],["Cd","鎘"],["In","銦"],["Sn","錫"],
+        ["Sb","銻"],["Te","碲"],["I","碘"],["Xe","氙"],["Cs","銫"],["Ba","鋇"],["La","鑭"],["Ce","鈰"],["Pr","鐠"],["Nd","釹"],
+        ["Pm","鉕"],["Sm","釤"],["Eu","銪"],["Gd","釓"],["Tb","鋱"],["Dy","鏑"],["Ho","鈥"],["Er","鉺"],["Tm","銩"],["Yb","鐿"],
+        ["Lu","鎦"],["Hf","鉿"],["Ta","鉭"],["W","鎢"],["Re","錸"],["Os","鋨"],["Ir","銥"],["Pt","鉑"],["Au","金"],["Hg","汞"],
+        ["Tl","鉈"],["Pb","鉛"],["Bi","鉍"],["Po","釙"],["At","砈"],["Rn","氡"],["Fr","鍅"],["Ra","鐳"],["Ac","錒"],["Th","釷"],
+        ["Pa","鏷"],["U","鈾"],["Np","錼"],["Pu","鈽"],["Am","鎇"],["Cm","鋦"],["Bk","鉳"],["Cf","鉲"],["Es","鑀"],["Fm","鐨"],
+        ["Md","鍆"],["No","鍩"],["Lr","鐒"],
+        ["Rf","鑪","Rutherfordium"],["Db","𨧀","Dubnium"],["Sg","𨭎","Seaborgium"],["Bh","𨨏","Bohrium"],
+        ["Hs","𨭆","Hassium"],["Mt","䥑","Meitnerium"],["Ds","鐽","Darmstadtium"],["Rg","錀","Roentgenium"],
+        ["Cn","鎶","Copernicium"],["Nh","鉨","Nihonium"],["Fl","鈇","Flerovium"],["Mc","鏌","Moscovium"],
+        ["Lv","鉝","Livermorium"],["Ts","鿬","Tennessine"],["Og","鿫","Oganesson"]
+      ];
+      // 每一列一族（原子序）
+      var ROWS = [
+        { title: "第 1 族", family: "鹼金屬（氫除外）", block: "s", nums: [1,3,11,19,37,55,87] },
+        { title: "第 2 族", family: "鹼土金屬", block: "s", nums: [4,12,20,38,56,88] },
+        { title: "第 3 族", family: "", block: "d", nums: [21,39] },
+        { title: "第 4 族", family: "", block: "d", nums: [22,40,72,104] },
+        { title: "第 5 族", family: "", block: "d", nums: [23,41,73,105] },
+        { title: "第 6 族", family: "", block: "d", nums: [24,42,74,106] },
+        { title: "第 7 族", family: "", block: "d", nums: [25,43,75,107] },
+        { title: "第 8 族", family: "", block: "d", nums: [26,44,76,108] },
+        { title: "第 9 族", family: "", block: "d", nums: [27,45,77,109] },
+        { title: "第 10 族", family: "", block: "d", nums: [28,46,78,110] },
+        { title: "第 11 族", family: "", block: "d", nums: [29,47,79,111] },
+        { title: "第 12 族", family: "", block: "d", nums: [30,48,80,112] },
+        { title: "第 13 族", family: "硼族", block: "p", nums: [5,13,31,49,81,113] },
+        { title: "第 14 族", family: "碳族", block: "p", nums: [6,14,32,50,82,114] },
+        { title: "第 15 族", family: "氮族", block: "p", nums: [7,15,33,51,83,115] },
+        { title: "第 16 族", family: "氧族", block: "p", nums: [8,16,34,52,84,116] },
+        { title: "第 17 族", family: "鹵素", block: "p", nums: [9,17,35,53,85,117] },
+        { title: "第 18 族", family: "鈍氣", block: "p", nums: [2,10,18,36,54,86,118] },
+        { title: "鑭系", family: "57–71", block: "f", nums: [57,58,59,60,61,62,63,64,65,66,67,68,69,70,71] },
+        { title: "錒系", family: "89–103", block: "f", nums: [89,90,91,92,93,94,95,96,97,98,99,100,101,102,103] }
+      ];
+      var TOTAL = ELEMENTS.length; // 118
+
+      var mode = "practice";
+      var answers = {};   // 原子序 -> 輸入值
+      var marks = {};     // 原子序 -> "correct" | "wrong" | "case"
+      var shuffled = false;
+      var shuffledOrder = {}; // 列 index -> 打亂後的原子序陣列
+
+      var rowsEl = document.getElementById("rows");
+      var hintEl = document.getElementById("hint");
+      var msgEl = document.getElementById("message");
+      var scoreEl = document.getElementById("score");
+      var progressEl = document.getElementById("progress");
+      var progressBar = document.getElementById("progressBar");
+      var testActions = document.getElementById("testActions");
+      var stopBtn = document.getElementById("stopBtn");
+      var retryBtn = document.getElementById("retryWrong");
+
+      function el(n) {
+        var e = ELEMENTS[n - 1];
+        return { n: n, sym: e[0], zh: e[1], en: e[2] || "" };
+      }
+      function rowNums(row, idx) {
+        if (mode === "test" && shuffled && shuffledOrder[idx]) return shuffledOrder[idx];
+        return row.nums;
+      }
+      function setMessage(t) { msgEl.textContent = t || ""; }
+
+      /* ---------- 語音設定 ---------- */
+      var voiceSettings = document.getElementById("voiceSettings");
+      var voiceSelect = document.getElementById("voiceSelect");
+      var rateRange = document.getElementById("rateRange");
+      var rateValue = document.getElementById("rateValue");
+      var voiceHint = document.getElementById("voiceHint");
+
+      var zhVoice = null;   // 中文名用的語音
+      var enVoice = null;   // 符號字母用的英文語音（自動挑）
+      var speechRate = 0.9;
+      var savedVoiceURI = null;
+      try {
+        savedVoiceURI = localStorage.getItem("yuanSuVoiceURI");
+        var savedRate = parseFloat(localStorage.getItem("yuanSuRate"));
+        if (savedRate >= 0.7 && savedRate <= 1.1) speechRate = savedRate;
+      } catch (err) {}
+      rateRange.value = speechRate;
+      rateValue.textContent = speechRate.toFixed(2) + "×";
+
+      function isNaturalName(name) {
+        return /natural|neural|online/i.test(name);
+      }
+      function scoreZhVoice(v) {
+        var s = 0, name = v.name, lang = (v.lang || "").replace("_", "-");
+        if (/^zh-TW/i.test(lang)) s += 100;
+        else if (/^zh-HK/i.test(lang)) s += 40;
+        else if (/^zh/i.test(lang)) s += 30;
+        if (isNaturalName(name)) s += 80;
+        if (/HsiaoChen|HsiaoYu|YunJhe/i.test(name)) s += 60;
+        if (/Yating/i.test(name)) s += 45;
+        if (/Google/i.test(name)) s += 40;
+        if (/Mei-Jia|Meijia/i.test(name)) s += 35;
+        if (/Hanhan|Zhiwei/i.test(name)) s -= 10; // 較舊的桌面語音，比較機械
+        return s;
+      }
+      function scoreEnVoice(v) {
+        var s = 0, name = v.name, lang = (v.lang || "").replace("_", "-");
+        if (/^en-US/i.test(lang)) s += 100;
+        else if (/^en/i.test(lang)) s += 40;
+        if (isNaturalName(name)) s += 80;
+        if (/Google US English/i.test(name)) s += 50;
+        if (/Aria|Jenny|Guy|Ana|Christopher|Eric|Michelle|Roger|Steffan/i.test(name)) s += 40;
+        if (/Samantha/i.test(name)) s += 30;
+        return s;
+      }
+      function looksNatural(v) {
+        return !!v && (isNaturalName(v.name) ||
+          /Google|Yating|Mei-Jia|HsiaoChen|HsiaoYu|YunJhe/i.test(v.name));
+      }
+      function setVoiceHint(text) {
+        voiceHint.hidden = !text;
+        voiceHint.textContent = text || "";
+      }
+      function refreshVoices() {
+        if (!("speechSynthesis" in window)) {
+          voiceSelect.innerHTML = "";
+          var opt = document.createElement("option");
+          opt.textContent = "此瀏覽器不支援朗讀";
+          voiceSelect.appendChild(opt);
+          voiceSelect.disabled = true;
+          setVoiceHint("這個瀏覽器不支援語音朗讀，可以看著格子自己唸。");
+          return;
+        }
+        var voices = window.speechSynthesis.getVoices();
+        if (!voices.length) {
+          // 語音清單還在非同步載入，等 voiceschanged 再重挑
+          voiceSelect.innerHTML = "";
+          var loading = document.createElement("option");
+          loading.textContent = "載入語音中…";
+          voiceSelect.appendChild(loading);
+          voiceSelect.disabled = true;
+          setVoiceHint("");
+          return;
+        }
+        var zh = voices.filter(function (v) { return /^zh/i.test(v.lang || ""); })
+          .sort(function (a, b) { return scoreZhVoice(b) - scoreZhVoice(a); });
+        var en = voices.filter(function (v) { return /^en/i.test(v.lang || ""); })
+          .sort(function (a, b) { return scoreEnVoice(b) - scoreEnVoice(a); });
+        enVoice = en.length ? en[0] : null;
+        zhVoice = null;
+        if (savedVoiceURI) {
+          for (var i = 0; i < zh.length; i++) {
+            if (zh[i].voiceURI === savedVoiceURI) { zhVoice = zh[i]; break; }
+          }
+        }
+        if (!zhVoice && zh.length) zhVoice = zh[0]; // 記住的語音不存在就回退自動挑選
+
+        voiceSelect.innerHTML = "";
+        if (!zh.length) {
+          var none = document.createElement("option");
+          none.textContent = "（裝置沒有中文語音）";
+          voiceSelect.appendChild(none);
+          voiceSelect.disabled = true;
+        } else {
+          voiceSelect.disabled = false;
+          zh.forEach(function (v) {
+            var o = document.createElement("option");
+            o.value = v.voiceURI;
+            o.textContent = v.name + "（" + v.lang + "）";
+            if (zhVoice && v.voiceURI === zhVoice.voiceURI) o.selected = true;
+            voiceSelect.appendChild(o);
+          });
+        }
+        if (!zh.length || !looksNatural(zh[0])) {
+          setVoiceHint("目前裝置只有基本語音，聽起來會比較機械。可在系統／瀏覽器設定安裝自然語音（例如 Windows 的 Microsoft HsiaoChen Online (Natural)），安裝後本頁會自動優先使用。");
+        } else {
+          setVoiceHint("");
+        }
+      }
+      voiceSelect.addEventListener("change", function () {
+        savedVoiceURI = voiceSelect.value;
+        try { localStorage.setItem("yuanSuVoiceURI", savedVoiceURI); } catch (err) {}
+        refreshVoices();
+      });
+      rateRange.addEventListener("input", function () {
+        speechRate = parseFloat(rateRange.value);
+        rateValue.textContent = speechRate.toFixed(2) + "×";
+        try { localStorage.setItem("yuanSuRate", String(speechRate)); } catch (err) {}
+      });
+      refreshVoices();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      }
+
+      /* ---------- 朗讀 ---------- */
+      var speakToken = 0;
+      var speakingRow = -1;
+      var segTimer = null;
+      function clearSpeaking() {
+        var lit = rowsEl.querySelectorAll(".cell.speaking");
+        for (var i = 0; i < lit.length; i++) lit[i].classList.remove("speaking");
+      }
+      function updateSpeakUI() {
+        stopBtn.classList.toggle("on", speakingRow !== -1 && mode === "practice");
+        var btns = rowsEl.querySelectorAll("[data-speak-row]");
+        for (var i = 0; i < btns.length; i++) {
+          var idx = Number(btns[i].getAttribute("data-speak-row"));
+          btns[i].textContent = idx === speakingRow ? "■ 停止" : "▶ 唸整列";
+        }
+      }
+      function stopSpeaking() {
+        speakToken++;
+        speakingRow = -1;
+        if (segTimer) { clearTimeout(segTimer); segTimer = null; }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        clearSpeaking();
+        updateSpeakUI();
+      }
+      function utter(text, voice, lang, token, done) {
+        var u = new SpeechSynthesisUtterance(text);
+        if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = lang; }
+        u.rate = speechRate;
+        u.pitch = 1;
+        var finished = false;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          if (segTimer) { clearTimeout(segTimer); segTimer = null; }
+          if (token === speakToken && done) done();
+        }
+        u.onend = finish;
+        u.onerror = finish;
+        window.speechSynthesis.speak(u);
+        // 保險：onend 沒觸發時也不卡住
+        segTimer = setTimeout(finish, 3500);
+      }
+      // 一個元素分兩段唸：中文名用中文語音，停頓一下，符號字母用英文語音逐字母唸
+      function speakItem(item, token, done) {
+        clearSpeaking();
+        if (item.cell) {
+          item.cell.classList.add("speaking");
+          item.cell.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        if (!("speechSynthesis" in window)) {
+          segTimer = setTimeout(function () {
+            if (token === speakToken && done) done();
+          }, 950);
+          return;
+        }
+        utter(item.e.zh, zhVoice, "zh-TW", token, function () {
+          segTimer = setTimeout(function () {
+            if (token !== speakToken) return;
+            utter(item.e.sym.split("").join(" "), enVoice || zhVoice, "en-US", token, done);
+          }, 160);
+        });
+      }
+      function speakQueue(items, rowIdx, onDone) {
+        stopSpeaking();
+        var token = ++speakToken;
+        speakingRow = rowIdx;
+        updateSpeakUI();
+        if (!("speechSynthesis" in window)) {
+          setMessage("這個瀏覽器不支援朗讀，改用高亮逐格提示，跟著唸即可。");
+        }
+        var i = 0;
+        function next() {
+          if (token !== speakToken) return;
+          if (i >= items.length) {
+            speakingRow = -1;
+            clearSpeaking();
+            updateSpeakUI();
+            if (onDone) onDone();
+            return;
+          }
+          var item = items[i];
+          i++;
+          if (i > 1) {
+            // 格與格之間留一點呼吸
+            segTimer = setTimeout(function () {
+              if (token === speakToken) speakItem(item, token, next);
+            }, 220);
+          } else {
+            speakItem(item, token, next);
+          }
+        }
+        // cancel 後立刻 speak 在部分瀏覽器會被吃掉，稍等一下再開始
+        segTimer = setTimeout(next, 60);
+      }
+      function speakCell(e, cellEl) {
+        speakQueue([{ e: e, cell: cellEl }], -2, null);
+      }
+      function speakRow(idx) {
+        if (speakingRow === idx) { stopSpeaking(); return; }
+        var cells = rowsEl.querySelectorAll('[data-row="' + idx + '"] .cell');
+        var items = ROWS[idx].nums.map(function (n, i) {
+          return { e: el(n), cell: cells[i] };
+        });
+        speakQueue(items, idx, function () {
+          setMessage(ROWS[idx].title + "唸完了，再跟著唸一遍會更熟。");
+        });
+      }
+      document.getElementById("voiceTest").addEventListener("click", function () {
+        speakQueue([{ e: el(1) }, { e: el(11) }], -2, null);
+      });
+      stopBtn.addEventListener("click", stopSpeaking);
+
+      /* ---------- 計分 ---------- */
+      function updateScore() {
+        var correct = 0, checked = 0, wrong = 0;
+        for (var n in marks) {
+          checked++;
+          if (marks[n] === "correct") correct++; else wrong++;
+        }
+        scoreEl.innerHTML = "得分 " + correct + " / " + TOTAL +
+          (checked ? ' <small>（已檢查 ' + checked + "）</small>" : "");
+        progressBar.style.width = (correct / TOTAL * 100) + "%";
+        retryBtn.disabled = wrong === 0;
+        return { correct: correct, checked: checked, wrong: wrong };
+      }
+
+      /* ---------- 渲染 ---------- */
+      function render() {
+        stopSpeaking();
+        rowsEl.innerHTML = "";
+        var isTest = mode === "test";
+        document.getElementById("modePractice").setAttribute("aria-pressed", String(!isTest));
+        document.getElementById("modeTest").setAttribute("aria-pressed", String(isTest));
+        scoreEl.hidden = !isTest;
+        progressEl.classList.toggle("on", isTest);
+        testActions.classList.toggle("on", isTest);
+        voiceSettings.classList.toggle("on", !isTest);
+        hintEl.innerHTML = isTest
+          ? "看中文名，默寫化學符號。<b>大小寫要正確</b>，例如鈷是 <b>Co</b>，不是 CO。按 Enter 跳下一格，寫完一列可先對該列答案。"
+          : "點任一格，唸出<b>中文名＋符號</b>（例如「鈉，N a」）；或按「唸整列」跟著一列一列唸。語音與語速可在上方調整。";
+
+        ROWS.forEach(function (row, idx) {
+          var section = document.createElement("section");
+          section.className = "row";
+          section.setAttribute("data-row", idx);
+
+          var head = document.createElement("div");
+          head.className = "row-head";
+          var h = document.createElement("h2");
+          h.textContent = row.title;
+          head.appendChild(h);
+          if (row.family) {
+            var fam = document.createElement("span");
+            fam.className = "family";
+            fam.textContent = row.family;
+            head.appendChild(fam);
+          }
+          var cnt = document.createElement("span");
+          cnt.className = "count";
+          cnt.textContent = row.nums.length + " 個";
+          head.appendChild(cnt);
+
+          var rowBtn = document.createElement("button");
+          rowBtn.className = "btn";
+          if (isTest) {
+            rowBtn.textContent = "對這列答案";
+            rowBtn.addEventListener("click", function () { checkRow(idx); });
+          } else {
+            rowBtn.textContent = "▶ 唸整列";
+            rowBtn.setAttribute("data-speak-row", idx);
+            rowBtn.setAttribute("aria-label", "朗讀" + row.title);
+            rowBtn.addEventListener("click", function () { speakRow(idx); });
+          }
+          head.appendChild(rowBtn);
+          section.appendChild(head);
+
+          var cells = document.createElement("div");
+          cells.className = "cells";
+          rowNums(row, idx).forEach(function (n) {
+            cells.appendChild(isTest ? testCell(el(n), row) : practiceCell(el(n), row));
+          });
+          section.appendChild(cells);
+          rowsEl.appendChild(section);
+        });
+        if (isTest) updateScore();
+      }
+
+      function practiceCell(e, row) {
+        var b = document.createElement("button");
+        b.className = "cell";
+        b.setAttribute("data-block", row.block);
+        b.setAttribute("data-n", e.n);
+        b.setAttribute("aria-label", "朗讀" + e.zh + "，" + e.sym);
+        b.innerHTML =
+          '<span class="top"><span class="num">' + e.n + "</span></span>" +
+          '<div class="sym">' + e.sym + "</div>" +
+          '<div class="zh">' + e.zh + "</div>" +
+          (e.en ? '<div class="en">' + e.en + "</div>" : "");
+        b.addEventListener("click", function () { speakCell(e, b); });
+        return b;
+      }
+
+      function feedbackText(e, mark) {
+        if (mark === "correct") return "✓ 正確";
+        if (mark === "case") return "大小寫不對：" + e.sym;
+        if (mark === "wrong") return "✕ 正確：" + e.sym;
+        return "";
+      }
+
+      function testCell(e, row) {
+        var d = document.createElement("div");
+        d.className = "cell test";
+        d.setAttribute("data-block", row.block);
+        d.setAttribute("data-n", e.n);
+        var mark = marks[e.n];
+        if (mark) d.classList.add(mark === "correct" ? "correct" : "wrong");
+        if (mark === "case") d.classList.add("case");
+
+        var top = document.createElement("div");
+        top.className = "top";
+        top.innerHTML = '<span class="num">' + e.n + "</span>";
+        d.appendChild(top);
+
+        var zh = document.createElement("div");
+        zh.className = "zh";
+        zh.textContent = e.zh;
+        d.appendChild(zh);
+        if (e.en) {
+          var en = document.createElement("div");
+          en.className = "en";
+          en.textContent = e.en;
+          d.appendChild(en);
+        }
+
+        var input = document.createElement("input");
+        input.type = "text";
+        input.value = answers[e.n] || "";
+        input.placeholder = "符號";
+        input.setAttribute("aria-label", e.zh + "的化學符號");
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("autocapitalize", "off");
+        input.setAttribute("autocorrect", "off");
+        input.setAttribute("spellcheck", "false");
+        input.maxLength = 3;
+        input.addEventListener("input", function () {
+          answers[e.n] = input.value;
+          if (marks[e.n]) {
+            delete marks[e.n];
+            d.classList.remove("correct", "wrong", "case");
+            d.querySelector(".feedback").textContent = "";
+            updateScore();
+          }
+        });
+        input.addEventListener("keydown", function (ev) {
+          if (ev.key !== "Enter") return;
+          ev.preventDefault();
+          var inputs = rowsEl.querySelectorAll(".cell.test input");
+          var list = Array.prototype.slice.call(inputs);
+          var i = list.indexOf(input);
+          if (i >= 0 && i < list.length - 1) {
+            list[i + 1].focus();
+            list[i + 1].select();
+          } else {
+            input.blur();
+            setMessage("最後一格了，按「對全部答案」看得分。");
+          }
+        });
+        d.appendChild(input);
+
+        var fb = document.createElement("div");
+        fb.className = "feedback";
+        fb.textContent = feedbackText(e, mark);
+        d.appendChild(fb);
+        return d;
+      }
+
+      /* ---------- 對答案 ---------- */
+      function judge(e) {
+        var v = (answers[e.n] || "").trim();
+        if (v === e.sym) return "correct";
+        if (v && v.toLowerCase() === e.sym.toLowerCase()) return "case";
+        return "wrong";
+      }
+      function applyMark(n) {
+        var e = el(n);
+        marks[n] = judge(e);
+        var cell = rowsEl.querySelector('.cell.test[data-n="' + n + '"]');
+        if (!cell) return;
+        cell.classList.remove("correct", "wrong", "case");
+        cell.classList.add(marks[n] === "correct" ? "correct" : "wrong");
+        if (marks[n] === "case") cell.classList.add("case");
+        cell.querySelector(".feedback").textContent = feedbackText(e, marks[n]);
+      }
+      function checkRow(idx) {
+        var row = ROWS[idx];
+        row.nums.forEach(applyMark);
+        var s = updateScore();
+        var rowCorrect = row.nums.filter(function (n) { return marks[n] === "correct"; }).length;
+        setMessage(row.title + "：" + rowCorrect + " / " + row.nums.length + " 答對" +
+          (rowCorrect === row.nums.length ? "，整列全對！" : "，紅色格子是錯的，改完再對一次。") +
+          " 目前總分 " + s.correct + " / " + TOTAL + "。");
+      }
+      function checkAll() {
+        for (var n = 1; n <= TOTAL; n++) applyMark(n);
+        var s = updateScore();
+        if (s.correct === TOTAL) {
+          setMessage("全部 118 個都答對，太厲害了！");
+        } else {
+          setMessage("得分 " + s.correct + " / " + TOTAL + "，錯了 " + s.wrong +
+            " 個。可以按「只重練錯的」，把錯的清掉再默寫一次。");
+        }
+      }
+      document.getElementById("checkAll").addEventListener("click", checkAll);
+      document.getElementById("clearAll").addEventListener("click", function () {
+        answers = {};
+        marks = {};
+        render();
+        setMessage("已清除，重新開始默寫。");
+        var first = rowsEl.querySelector(".cell.test input");
+        if (first) first.focus();
+      });
+      retryBtn.addEventListener("click", function () {
+        var wrongNums = [];
+        for (var n = 1; n <= TOTAL; n++) {
+          if (marks[n] && marks[n] !== "correct") wrongNums.push(n);
+        }
+        if (!wrongNums.length) return;
+        wrongNums.forEach(function (n) {
+          answers[n] = "";
+          delete marks[n];
+          var cell = rowsEl.querySelector('.cell.test[data-n="' + n + '"]');
+          if (cell) {
+            cell.classList.remove("correct", "wrong", "case");
+            cell.querySelector("input").value = "";
+            cell.querySelector(".feedback").textContent = "";
+          }
+        });
+        updateScore();
+        setMessage("已清掉 " + wrongNums.length + " 個錯的，答對的保留。再默寫一次這些格子。");
+        var firstCell = rowsEl.querySelector('.cell.test[data-n="' + wrongNums[0] + '"] input');
+        if (firstCell) {
+          firstCell.scrollIntoView({ block: "center", behavior: "smooth" });
+          firstCell.focus();
+        }
+      });
+      var shuffleBtn = document.getElementById("shuffleBtn");
+      shuffleBtn.addEventListener("click", function () {
+        shuffled = !shuffled;
+        shuffleBtn.setAttribute("aria-pressed", String(shuffled));
+        shuffleBtn.setAttribute("aria-checked", String(shuffled));
+        if (shuffled) {
+          shuffledOrder = {};
+          ROWS.forEach(function (row, idx) {
+            var arr = row.nums.slice();
+            for (var i = arr.length - 1; i > 0; i--) {
+              var j = Math.floor(Math.random() * (i + 1));
+              var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+            }
+            shuffledOrder[idx] = arr;
+          });
+          setMessage("已打亂每一列內的順序（族別不變）。");
+        } else {
+          shuffledOrder = {};
+          setMessage("已恢復族內原本順序。");
+        }
+        render();
+      });
+
+      /* ---------- 模式切換 ---------- */
+      document.getElementById("modePractice").addEventListener("click", function () {
+        if (mode === "practice") return;
+        mode = "practice";
+        setMessage("");
+        render();
+      });
+      document.getElementById("modeTest").addEventListener("click", function () {
+        if (mode === "test") return;
+        mode = "test";
+        setMessage("");
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
