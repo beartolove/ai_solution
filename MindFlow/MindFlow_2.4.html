@@ -14,7 +14,7 @@
 </head>
 <body>
 <div class="app">
-<header><div class="brand"><span>✦</span> MindFlow 2.4.2 <small style="font-size:11px;color:#91a0ae;font-weight:400">心智圖工作台</small></div><div class="header-actions"><button class="mobile-toggle" id="settingsBtn">☰ 選單</button><button class="mobile-toggle" id="driveBtn">☁ 雲端心智圖</button><button id="menuBtn">📄 匯入文字</button><button id="fitBtn">適合視窗</button><button id="fullscreenBtn" title="進入全螢幕 (F11 為瀏覽器全螢幕)">⛶ 全螢幕</button><button id="svgBtn">匯出 SVG</button><button id="pngBtn" class="primary">匯出 PNG</button></div></header>
+<header><div class="brand"><span>✦</span> MindFlow 2.4.3 <small style="font-size:11px;color:#91a0ae;font-weight:400">心智圖工作台</small></div><div class="header-actions"><button class="mobile-toggle" id="settingsBtn">☰ 選單</button><button class="mobile-toggle" id="driveBtn">☁ 雲端心智圖</button><button id="menuBtn">📄 匯入文字</button><button id="fitBtn">適合視窗</button><button id="fullscreenBtn" title="進入全螢幕 (F11 為瀏覽器全螢幕)">⛶ 全螢幕</button><button id="svgBtn">匯出 SVG</button><button id="pngBtn" class="primary">匯出 PNG</button></div></header>
 <div id="panelBackdrop" aria-hidden="true"></div><aside id="side"><h2>匯入心智圖內容</h2><label class="upload" id="dropzone">📂 選擇 TXT / MD 檔案，或拖放至此<input id="fileInput" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown"></label><div class="hint">支援 Markdown 標題、縮排清單與 Tab 階層。第一個 # 標題作為中央主題；建議使用「-」加空格縮排，每層 2 個空格。</div><h2>Markdown 原始內容</h2><textarea id="source" spellcheck="false" placeholder="# 心智圖主題&#10;- 分支一&#10;  - 重點 A&#10;    - 細節說明&#10;- 分支二"></textarea><div class="button-row"><button class="primary" id="drawBtn">⟳ 產生心智圖</button><button id="sampleBtn">載入範例</button></div><div class="button-row"><button id="shareBtn" title="連結裡就帶著這張心智圖的內容">🔗 複製連結</button><button id="exportMdBtn">匯出 MD</button><button id="expandBtn">全部展開</button><button id="collapseBtn">收合分支</button></div><div id="status" class="status" aria-live="polite"></div></aside>
 <section id="drive" aria-label="雲端心智圖"><div class="stack"><div style="display:flex;justify-content:space-between;align-items:center"><b>☁ 雲端心智圖</b><button id="closeDrive" aria-label="關閉">✕</button></div>
 <div class="button-row"><button class="primary" id="driveConnect">連線 Google 並讀取</button></div>
@@ -81,8 +81,21 @@ if(e.type==='list'){if(baseIndent===null||e.indent<baseIndent)baseIndent=e.inden
 if(e.type==='plain'){if(previous && entries[i-1]?.type==='plain'){previous.text+=' '+e.text}else{const parent=headings.length?headings.at(-1).n:r;const n=node(e.text,parent.depth+1,parent);parent.children.push(n);previous=n}}}
 if(!r.children.length && entries.length>1)throw Error('無法辨識分支，請使用「-」與縮排表示階層');return r}
 function visibleCount(n){return 1+(!n.collapsed?n.children.reduce((a,c)=>a+visibleCount(c),0):0)}
-function splitLines(t,max){let result=[];for(const paragraph of t.split('\n')){let current='',width=0;for(const ch of paragraph){const w=/[\x00-\xff]/.test(ch)?0.55:1;if(current&&width+w>max){result.push(current);current='';width=0}current+=ch;width+=w}result.push(current||' ')}return result.slice(0,12)}
-function measure(n){const long=[...n.text].length>34,max=n.depth===0?20:n.depth===1?(long?27:16):(long?30:25);const lines=splitLines(n.text,max),longest=Math.max(...lines.map(s=>[...s].reduce((acc,ch)=>acc+(/[\x00-\xff]/.test(ch)?.55:1),0)));const fs=n.depth===0?18:n.depth===1?14:13;return {lines,w:Math.max(n.depth===0?215:100,Math.min(440,longest*fs+28)),h:lines.length*(fs+5)+20,fs}}
+function splitLines(t,max){
+ // 英文單字與數字不拆開；行首不放「，。」等標點
+ const size=s=>[...s].reduce((a,ch)=>a+(/[\x00-\xff]/.test(ch)?.55:1),0),result=[];
+ for(const paragraph of t.split('\n')){const units=paragraph.match(/[A-Za-z0-9][A-Za-z0-9._'%:+-]*|[\s\S]/gu)||[];for(let i=units.length-1;i>0;i--)if(/^[，。、；：！？）」』】》〉,.;:!?)\]}%…]$/u.test(units[i])){units[i-1]+=units[i];units.splice(i,1)}
+  let current='';const push=()=>{if(current.trim())result.push(current.trim());current=''};
+  for(const u of units){if(current&&size(current+u.trimEnd())>max)push();if(size(u)>max){for(const ch of u){if(current&&size(current+ch)>max)push();current+=ch}}else current+=u}
+  push();if(!paragraph.trim())result.push(' ')}
+ return result.length?result.slice(0,12):[' ']}
+const LEAF_ZOOM=[4,4,3];
+function isLeafFocus(n){return mode==='focus'&&n.id===chosen&&!n.children.length&&n.depth>0}
+function boxOf(n,max){const lines=splitLines(n.text,max),longest=Math.max(...lines.map(s=>[...s].reduce((acc,ch)=>acc+(/[\x00-\xff]/.test(ch)?.55:1),0)));const fs=n.depth===0?18:n.depth===1?14:13;return {lines,w:Math.max(n.depth===0?215:100,Math.min(440,longest*fs+28)),h:lines.length*(fs+5)+20,fs}}
+function measure(n){
+ // 正在看的節點沒有下一層時，依畫面形狀挑每行字數，讓字放到最大
+ if(isLeafFocus(n)&&$('autoZoom').checked){const r=safeArea(),cap=LEAF_ZOOM[Math.min(2,n.depth)];let best=null,top=0;for(let max=30;max>=8;max--){const b=boxOf(n,max);if(b.lines.length>11&&best)break;const z=Math.min(cap,(r.width-32)/b.w,r.height/b.h);if(z>top*1.02){top=z;best=b}}if(best)return best}
+ const long=[...n.text].length>34;return boxOf(n,n.depth===0?20:n.depth===1?(long?27:16):(long?30:25))}
 function compute(){positions.clear();if(!root)return;const gap=16,rootGap=110,levelGap=72;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;const vertical=direction==='vertical';
 function primarySize(n){return vertical?n._box.h:n._box.w}function crossSize(n){return vertical?n._box.w:n._box.h}
 function calc(n){n._box=measure(n);const ch=n.collapsed?[]:n.children;ch.forEach(calc);n._sub=Math.max(crossSize(n),ch.reduce((a,c)=>a+c._sub,0)+Math.max(0,ch.length-1)*gap)}
@@ -105,8 +118,8 @@ function enforceFocusTree(){
  function visit(n){n.collapsed=!!n.children.length&&!ancestors.has(n.id);n.children.forEach(visit)}
  visit(root);
 }
-function focusNode(n,move=true){if(!n)return;chosen=n.id;if(mode==='focus')enforceFocusTree();else{let a=n.parent;while(a){a.collapsed=false;a=a.parent}}render();refreshFocus();if(mode==='focus'&&move)fitFocus(n)}
-function refreshFocus(){if(!root)return;const n=selectedNode(),path=[];let p=n;while(p){path.unshift(p.text);p=p.parent} $('crumbs').textContent=path.join(' › ');$('crumbs').style.display=$('showPath').checked?'block':'none';const info=$('focusInfo');info.classList.toggle('visible',mode==='focus');info.innerHTML='';const title=document.createElement('strong');title.textContent=n.text;const detail=document.createElement('small');detail.textContent=`第 ${n.depth} 層 · ${n.children.length} 個子節點`+(n.parent?` · 同層 ${n.parent.children.indexOf(n)+1}/${n.parent.children.length}`:'');info.append(title,detail);workspace.classList.toggle('focusmode',mode==='focus');$('focusHelp').style.display=mode==='focus'?'block':'none'}
+function focusNode(n,move=true){if(!n)return;chosen=n.id;if(mode==='focus')enforceFocusTree();else{let a=n.parent;while(a){a.collapsed=false;a=a.parent}}refreshFocus();render();if(mode==='focus'&&move)fitFocus(n)}
+function refreshFocus(){if(!root)return;const n=selectedNode(),path=[];let p=n;while(p){path.unshift(p.text);p=p.parent} const leaf=isLeafFocus(n);if(leaf)path.pop();$('crumbs').textContent=path.join(' › ');$('crumbs').style.display=$('showPath').checked&&!(leaf&&n.depth===1)?'block':'none';const info=$('focusInfo');info.classList.toggle('visible',mode==='focus'&&!leaf);info.innerHTML='';const title=document.createElement('strong');title.textContent=n.text;const detail=document.createElement('small');detail.textContent=`第 ${n.depth} 層 · ${n.children.length} 個子節點`+(n.parent?` · 同層 ${n.parent.children.indexOf(n)+1}/${n.parent.children.length}`:'');info.append(title,detail);workspace.classList.toggle('focusmode',mode==='focus');$('focusHelp').style.display=mode==='focus'?'block':'none'}
 function safeArea(){
  // 可用範圍：扣掉上方工具列、閱讀路徑、焦點資訊，以及下方操作提示
  const w=workspace.getBoundingClientRect();let top=0,bottom=0;
@@ -122,12 +135,12 @@ function fitFocus(n){
  const r=safeArea();
  // 以「焦點＋直接子節點」為縮放範圍，不把所有同層分支納入，避免圖過大造成文字太小。
  const group=[n,...(n.collapsed?[]:n.children)];
- if(group.length===1&&n.parent)group.push(n.parent);
+ const leaf=isLeafFocus(n);
  const boxes=group.map(c=>({p:positions.get(c.id),b:c._box})).filter(o=>o.p&&o.b);
  const minX=Math.min(...boxes.map(o=>o.p.x-o.b.w/2)),maxX=Math.max(...boxes.map(o=>o.p.x+o.b.w/2));
  const minY=Math.min(...boxes.map(o=>o.p.y-o.b.h/2)),maxY=Math.max(...boxes.map(o=>o.p.y+o.b.h/2));
- const padX=Math.min(100,r.width*.1),availableW=Math.max(240,r.width-padX),availableH=Math.max(120,r.height);
- const targetScale=$('autoZoom').checked?Math.min(1.85,Math.max(.50,Math.min(availableW/Math.max(200,maxX-minX),availableH/Math.max(120,maxY-minY)))):scale;
+ const padX=leaf?32:Math.min(100,r.width*.1),availableW=Math.max(240,r.width-padX),availableH=Math.max(120,r.height);
+ const targetScale=$('autoZoom').checked?Math.min(leaf?LEAF_ZOOM[Math.min(2,n.depth)]:2.4,Math.max(.50,Math.min(availableW/(leaf?maxX-minX:Math.max(200,maxX-minX)),availableH/(leaf?maxY-minY:Math.max(120,maxY-minY))))):scale;
  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
  let x=r.width/2-cx*targetScale,y=r.top+r.height/2-cy*targetScale;
  // 放不下時，以焦點本身完整可見為優先
